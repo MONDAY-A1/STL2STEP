@@ -8,6 +8,9 @@
 #include <shellapi.h>
 #include <cstdlib>
 #include <BRepCheck_Analyzer.hxx>
+#include <BRepAdaptor_Surface.hxx>
+#include <TopoDS.hxx>
+#include <iomanip>
 #include <TopExp_Explorer.hxx>
 int gui(vector<fs::path>);
 #include "snapshot.hpp"
@@ -157,11 +160,13 @@ static int run(vector<wstring> args){
     size_t skippedTriangles=0,patchedTriangles=0;
     double sourceArea=0,skippedArea=0,patchedArea=0;
     if(o.quick)progress(22,"quick");
-    bool allClosed=true;
+    bool allClosed=true;map<int,string> faceNames;int faceIndex=0;
     for(auto&piece:parts){
      j["parts"].push_back(J::object());auto&info=j["parts"].back();
      int adjusted=0;Shape s;bool integrated=false;
      auto make=[&](Mesh&mesh,J&entry){
+      // The screw test uses unprojected vertices. A miss leaves the original path untouched.
+      if(auto body=screwSweep(mesh,o,entry);!body.IsNull())return body;
       adjusted=o.constraints?constrain(mesh,o.tol):0;
       return o.quick?quickRebuild(mesh,o,entry):rebuild(mesh,o,entry);
      };
@@ -214,8 +219,17 @@ static int run(vector<wstring> args){
       recovered=true;omitted+=info.at("recovery").at("omitted_faces").get<int>();
       kept+=info.at("recovery").at("kept_faces").get<int>();
      }
+     if(info.contains("helix")){
+      auto&feature=info.at("helix");ostringstream name;
+      name<<"Helical sweep "<<(feature["handedness"]=="right"?"RH":"LH")
+          <<" lead "<<setprecision(7)<<feature.at("lead_mm").get<double>()<<" mm";
+      if(feature.contains("pitch_mm"))name<<" pitch "<<feature.at("pitch_mm").get<double>()<<" mm";
+      for(TopExp_Explorer it(s,TopAbs_FACE);it.More();it.Next(),++faceIndex)
+       if(BRepAdaptor_Surface(TopoDS::Face(it.Current())).GetType()==GeomAbs_BSplineSurface)
+        faceNames[faceIndex]=name.str();
+     }else for(TopExp_Explorer it(s,TopAbs_FACE);it.More();it.Next())++faceIndex;
      approx|=info.value("layout_relaxed",false)||info.value("trim_repair",false)||info.value("closed_region_retry",false);
-     hasLoft|=info.value("loft_faces",0)>0;approx|=info.value("loft_faces",0)>0||info.value("spline_vertex_residual_mm",0.)>0||info.value("max_seam_mm",0.)>o.tol;items.push_back(s);
+     hasLoft|=info.value("loft_faces",0)>0||info.contains("helix");approx|=info.value("loft_faces",0)>0||info.value("spline_vertex_residual_mm",0.)>0||info.value("max_seam_mm",0.)>o.tol;items.push_back(s);
     }
     if(o.quick){
      j["quick_summary"]={{"omitted_regions",missingRegions},{"patched_regions",patchedRegions},
@@ -237,7 +251,7 @@ static int run(vector<wstring> args){
      dst=uniqueName(dst.parent_path()/(dst.stem().wstring()+(solid?L"_quick.step":L"_quick_surface.step")));
     }else if(!solid)dst=uniqueName(dst.parent_path()/(dst.stem().wstring()+(recovered?L"_review_surface.step":L"_surface.step")));
     partial=dst;partial+=L"."+to_wstring(GetCurrentProcessId())+L".tmp";
-    progress(75,"write");writeStep(body,partial);j["step_written"]=true;
+    progress(75,"write");writeStep(body,partial,false,&faceNames);j["step_written"]=true;
     if(staged){
      progress(80,"preview");
      // A draft is for display only. Validation always reads the STEP stream.

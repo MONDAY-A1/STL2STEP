@@ -228,7 +228,7 @@ class View(QWidget):
 class Studio(QWidget):
     def __init__(self,paths=()):
         super().__init__();self.ready=False;self.state={};self.btn={};self.options={}
-        self.setWindowTitle("STL → STEP    /    2.0.2")
+        self.setWindowTitle("STL → STEP    /    2.1.0")
         self.setWindowIcon(QIcon(str(base/"app.ico")))
         self.setAcceptDrops(True);self.setStyleSheet(STYLE)
         self.setMinimumSize(945,625);self.resize(1190,756)

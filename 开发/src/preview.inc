@@ -12,6 +12,15 @@ struct Model {
  Ids faceId,kind;
  bool step=false;
  wstring caption,summary;
+ int splineFaces=0;
+ wstring categories(int screwFaces=0)const{
+  wstring text=summary;
+  auto add=[&](const wchar_t*name,int n){
+   if(n){if(!text.empty())text+=L"    ";text+=name;text+=to_wstring(n);}
+  };
+  if(screwFaces<0||screwFaces>splineFaces)screwFaces=0;
+  add(L"螺旋面 ",screwFaces);add(L"样条 ",splineFaces-screwFaces);return text;
+ }
 };
 wstring dimension(double x){
  wchar_t s[64];swprintf(s,64,L"%.3f",x);
@@ -37,7 +46,7 @@ shared_ptr<Model> read(const fs::path& path,bool step,double scale){
   };
   category(L"平面",types[0]);category(L"圆柱",types[1]);category(L"圆锥",types[2]);
   category(L"圆环",types[4]);category(L"球面",types[3]);category(L"旋转",types[7]);
-  category(L"样条",types[5]+types[6]);category(L"其他",types[8]+types[9]+types[10]);
+  out->splineFaces=types[5]+types[6];category(L"其他",types[8]+types[9]+types[10]);
  }else{
   m=loadStl(path,scale);out->warning=m.open||m.nonman;
   out->caption=L"STL   /   "+to_wstring(m.t.size())+L" 个三角面";
@@ -339,7 +348,7 @@ void paint(HWND h){
   if(hasMarks())details(dc,r);
   else{
   card(dc,{px(83),r.bottom-px(32),r.right-px(3),r.bottom-px(3)},RGB(234,232,226));
-  label(dc,small,(model->warning?L"输入警告    ":L"")+model->summary,{px(86),r.bottom-px(32),r.right-px(14),r.bottom-px(6)},model->warning?Orange:Ink,DT_RIGHT);
+  label(dc,small,(model->warning?L"输入警告    ":L"")+model->categories(),{px(86),r.bottom-px(32),r.right-px(14),r.bottom-px(6)},model->warning?Orange:Ink,DT_RIGHT);
   }
  }else{
   int y=r.bottom/2;

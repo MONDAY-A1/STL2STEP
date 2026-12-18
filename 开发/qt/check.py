@@ -51,7 +51,15 @@ click(15);wait(lambda:w.state["marks"]);snap("marks")
 click(-2);assert w.state["mark"][0]==2
 click(-1);assert w.state["mark"][0]==1
 click(15);assert not w.state["marks"]
-print("PASS",w.state["titles"],flush=True)
+from helical import thread
+w.resize(1190,756)
+w.add([thread("双线螺纹",starts=2).write(Path(temp.name))])
+click(5);wait(lambda:not w.state["running"])
+wait(lambda:"螺旋面 8" in w.state["summary"])
+assert "导程 4 mm" in w.state["quality"] and "螺距 2 mm" in w.state["quality"]
+assert w.btn[16].isEnabled()
+snap("helical")
+print("PASS",w.state["summary"],w.state["quality"],flush=True)
 # Close only this test and its disposable candidates.
 import threading, win32gui as gui, win32process, win32con as wc
 def confirm():

@@ -51,6 +51,7 @@ struct Item {
  wstring quality,notice,failedAt,topology;
  bool quickMode=false,unmeasured=false,meshUnavailable=false;
  vector<viewer::Marker> marks;
+ int helixFaces=0;
  double target=0,curveTarget=curvedTarget,maximum=0,excess=0;int overSamples=0;
 };
 vector<Item> items;
@@ -598,6 +599,16 @@ void finish(Item&i,DWORD code){
       i.quality=L"实体 "+to_wstring(result["result"].value("solids",0))+L"   曲面体 "+
         to_wstring(result["result"].value("surface_bodies",0))+L"   小面 "+to_wstring(q["tiny_faces"].value("faces",0))+L"   连续分片 "+to_wstring(q["faceted_panels"].value("faces",0));
    }
+   int screws=0;wstring desc;
+   for(auto&part:result.at("parts"))if(part.contains("helix")){
+    auto&h=part.at("helix");
+    ++screws;i.helixFaces+=h.at("sweep_faces").get<int>();
+    desc=wstring(h.at("handedness")=="right"?L"右旋":L"左旋")+
+      L"   导程 "+viewer::dimension(h.at("lead_mm").get<double>())+L" mm";
+    if(h.contains("pitch_mm"))desc+=L"   螺距 "+viewer::dimension(h.at("pitch_mm").get<double>())+L" mm";
+   }
+   if(screws)i.quality=L"实体 "+to_wstring(result["result"].value("solids",0))+L"   "+
+      (screws==1?desc:to_wstring(screws)+L" 组螺旋");
    i.target=result.at("tolerance_mm");i.curveTarget=result.value("curve_tolerance_mm",curvedTarget);
    if(result.contains("deviation_markers")){
     auto&markers=result.at("deviation_markers");i.excess=markers.value("max_excess_mm",0.);i.overSamples=markers.value("over_samples",0);

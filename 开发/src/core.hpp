@@ -39,7 +39,7 @@ inline V vec(gp_Pnt p){return {p.X(),p.Y(),p.Z()};}
 inline J xyz(V p){return J::array({p.x(),p.y(),p.z()});}
 inline Edge key(int a,int b){return minmax(a,b);}
 inline constexpr double pi=3.141592653589793;
-inline constexpr char version[]="1.9.2";
+inline constexpr char version[]="2.1.0";
 struct Mesh {
  Ids kind;vector<V> p,n;vector<Tri> t,adj;vector<double> area;
  V lo,hi;double eps=0,vol=0;int open=0,nonman=0,removed=0,flips=0;
@@ -66,6 +66,7 @@ Shape stock(const Seg&,const Opt&,J&);
 Shape industrialPrism(const Mesh&,const Opt&,J&);
 Shape sections(const Mesh&,const Opt&,J&);
 Shape loftGrid(const Seg&,const Region&,const Opt&,J&);
+Shape screwSweep(const Mesh&,const Opt&,J&);
 Shape rebuild(const Mesh&,const Opt&,J&);
 Shape quickRebuild(const Mesh&,const Opt&,J&);
 struct Stats{double mx=0,rms=0,p95=0;V at=V::Zero();int count=0;J json()const;};
@@ -79,7 +80,7 @@ J coverage(const Mesh&,const Mesh&,double);
 int constrain(Mesh&,double);
 Measure compare(const Mesh&,const Mesh&,int,double tolerance=0,J*markers=nullptr,double curveTolerance=curvedTarget);
 Shape readStep(const fs::path&);
-void writeStep(const Shape&,const fs::path&,bool spaceCurvesOnly=false);
+void writeStep(const Shape&,const fs::path&,bool spaceCurvesOnly=false,const map<int,string>*faceNames=nullptr);
 J describe(const Shape&,bool bounds=true);
 bool validSolid(const Shape&);
 Shape combine(const vector<Shape>&);

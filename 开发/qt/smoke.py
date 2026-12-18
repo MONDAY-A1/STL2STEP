@@ -8,7 +8,11 @@ exe=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else root/'开发/build/glass
 target=Path(tempfile.mkdtemp(prefix="界面验收 ",dir=root/"开发/build/glass"))
 sys.path.insert(0,str(root/"开发/tests"))
 from rounded import example
-sample=example("台阶试块",step=True).write(target)
+helical="--helix" in sys.argv
+if helical:
+    from helical import thread
+    sample=thread("双线螺纹",starts=2).write(target)
+else:sample=example("台阶试块",step=True).write(target)
 ct.windll.user32.SetProcessDPIAware()
 def shot(hwnd,name):
     l,t,r,b=gui.GetWindowRect(hwnd);width,height=r-l,b-t
@@ -106,7 +110,9 @@ try:
         assert b"END-ISO-10303-21;" in p.read_bytes()
         if paired:
             data=json.loads(p.with_suffix(".json").read_bytes())
-            assert data["step_published"] and data["readback_completed"] and data["result"]["faces"]==35
+            assert data["step_published"] and data["readback_completed"] and data["result"]["faces"]==(10 if helical else 35)
+            if helical:
+                assert data["parts"][0]["helix"]["starts"]==2 and data["result"]["solid_valid"]
     print("PASS: packaged GUI, STEP",len(outputs),"JSON",paired,flush=True)
 finally:
     if h:

@@ -45,11 +45,12 @@ API const char* stateJson(){
  if(!running&&hasSelection()&&!items[selected].notice.empty())note=items[selected].notice;
  if(!running&&!feedback.empty())note=feedback;
  auto m=viewer::model;bool step=viewer::showingStep;
+ auto summary=m?m->categories(step&&hasOutput()?items[selected].helixFaces:0):wstring{};
  if(dirty){serial++;dirty=false;}
  j={{"enabled",enabled},{"titles",titles},{"queue",queue},{"row",selected},{"running",running},
     {"progress",int(SendMessage(bar,PBM_GETPOS,0,0))},{"status",str(note)},{"folder",str(folder)},
     {"frame",serial},{"step",step},{"edges",viewer::edges[step]},{"loading",viewer::loading},{"failed",viewer::failed},
-    {"caption",m?str(m->caption):""},{"summary",m?str(m->summary):""},{"warning",bool(m&&m->warning)},
+    {"caption",m?str(m->caption):""},{"summary",str(summary)},{"warning",bool(m&&m->warning)},
     {"quality",step?str(viewer::quality):""},{"marks",viewer::hasMarks()}};
  if(viewer::hasMarks()){
   auto&m=viewer::locations[viewer::active];

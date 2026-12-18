@@ -19,6 +19,11 @@
 #include <BRep_Builder.hxx>
 #include <GProp_GProps.hxx>
 #include <STEPControl_Writer.hxx>
+#include <STEPConstruct.hxx>
+#include <XSControl_WorkSession.hxx>
+#include <XSControl_TransferWriter.hxx>
+#include <StepShape_AdvancedFace.hxx>
+#include <TCollection_HAsciiString.hxx>
 #include <DESTEP_Parameters.hxx>
 #include <STEPControl_Reader.hxx>
 #include <Interface_Static.hxx>
@@ -36,7 +41,7 @@ Shape readStep(const fs::path&f){
  if(!in||r.ReadStream("model.step",in)!=IFSelect_RetDone||r.TransferRoots()==0)throw runtime_error("STEP import failed");
  auto s=r.OneShape();if(s.IsNull())throw runtime_error("Empty STEP");return s;
 }
-void writeStep(const Shape&s,const fs::path&f,bool spaceCurvesOnly){
+void writeStep(const Shape&s,const fs::path&f,bool spaceCurvesOnly,const map<int,string>*faceNames){
  Message::DefaultMessenger()->ChangePrinters().Clear();
  STEPControl_Writer w;Interface_Static::SetCVal("write.step.schema","AP214IS");
  Interface_Static::SetCVal("write.step.unit","MM");w.Model(true);
@@ -46,6 +51,15 @@ void writeStep(const Shape&s,const fs::path&f,bool spaceCurvesOnly){
  params.WriteAssembly=DESTEP_Parameters::WriteMode_Assembly_Off;
  auto status=w.Transfer(s,STEPControl_AsIs,params);
  if(status!=IFSelect_RetDone)throw runtime_error("STEP transfer failed");
+ if(faceNames&&!faceNames->empty()){
+  auto fp=w.WS()->TransferWriter()->FinderProcess();
+  int i=0;
+  for(TopExp_Explorer it(s,TopAbs_FACE);it.More();it.Next(),++i){
+   auto name=faceNames->find(i);if(name==faceNames->end())continue;
+   auto face=Handle(StepShape_AdvancedFace)::DownCast(STEPConstruct::FindEntity(fp,it.Current()));
+   if(!face.IsNull())face->SetName(new TCollection_HAsciiString(name->second.c_str()));
+  }
+ }
  ofstream out(f,ios::binary);
  if(!out||w.WriteStream(out)!=IFSelect_RetDone||!out.flush())throw runtime_error("Cannot write STEP");
 }
@@ -127,6 +141,11 @@ static bool regularFace(const TopoDS_Face&face,Mesh&mesh,double deflection){
  }
  auto steps=[&](double f){return int(clamp(ceil(sqrt(f/(3.4*deflection))),4.,4096.));};
  int nx=steps(uu+uv),ny=steps(vv+uv);
+ // Balance angular increments on high-aspect screw sweeps. Actual edge
+ // and diagonal midpoint tests below still enforce the deflection.
+ if(s.UDegree()==7&&s.VDegree()==7&&uv<=1.05*sqrt(uu*vv)){
+  nx=steps(uu);ny=steps(vv);
+ }
  for(int pass=0;pass<4;pass++){
   if(size_t(nx)*ny>1500000)throw runtime_error("Loft verification grid exceeds budget");
   vector<V> pts(size_t(nx+1)*(ny+1));
