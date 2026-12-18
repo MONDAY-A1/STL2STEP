@@ -1,0 +1,6 @@
+numpy>=2.1
+pefile==2024.8.26
+zstandard==0.26.0
+requests>=2.32
+Pillow>=11
+pywin32>=308

@@ -1,0 +1,44 @@
+# Local models, conversion reports, screenshots and generated test data
+/验证结果/
+/*.json
+/*.png
+*.stl
+*.step
+*.stp
+*.sldprt
+*.sldasm
+*.slddrw
+
+# Only the logo source is required by icon.py
+/发布/*
+!/发布/LOGO.png
+.STL2STEP-cache/
+/开发/build/
+/开发/qt/logo.png
+/开发/qt/mark.png
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+*.exe
+*.dll
+*.o
+*.obj
+*.pdb
+*.log
+*.zst
+*.zip
+
+# Python, editors and machine-local configuration
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.env
+.env.*
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
